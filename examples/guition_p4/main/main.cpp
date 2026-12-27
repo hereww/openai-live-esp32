@@ -39,6 +39,7 @@ bool initialize(bool online) {
     return false;
   config.api_key = online ? secrets.key : nullptr;
   config.exchange_sdp = online ? nullptr : no_signaling;
+  p4_audio_bind(&config, !online);
   config.instructions =
       "You are a concise voice assistant. Speak Mandarin Chinese by default, "
       "and switch languages when the user asks. Keep spoken responses short.";
@@ -241,7 +242,7 @@ extern "C" void app_main(void) {
   lv_tick_set_cb([]() -> uint32_t { return esp_timer_get_time() / 1000; });
   ESP_ERROR_CHECK(p4_screen_init(bus));
   view_create(on_action);
-  view.audio = p4_audio_init(bus, &config) == ESP_OK;
+  view.audio = p4_audio_init(bus) == ESP_OK;
   // Never erase the stock firmware's NVS if the layout cannot be read.
   const auto nvs_err = nvs_flash_init();
   if (nvs_err != ESP_OK)

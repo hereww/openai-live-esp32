@@ -7,9 +7,10 @@
 extern "C" {
 #endif
 
-// Configure once, before live_esp32_init(). The shared I2C bus stays
-// caller-owned.
-esp_err_t p4_audio_init(i2c_master_bus_handle_t bus, live_esp32_config_t *cfg);
+// Probe the codec once. The shared I2C bus stays caller-owned.
+esp_err_t p4_audio_init(i2c_master_bus_handle_t bus);
+// Only attach the local level probe for an unprovisioned SDK instance.
+void p4_audio_bind(live_esp32_config_t *cfg, bool offline);
 
 #ifdef __cplusplus
 }

@@ -6,13 +6,14 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include <algorithm>
+#include <cstdlib>
 
 namespace {
 constexpr char tag[] = "p4_audio";
 constexpr int rate = 24000;
 constexpr size_t frames = rate / 50; // One 20 ms Live microphone frame
 constexpr int descriptors = 6;
-constexpr float output_db = -27.0f;
+constexpr float output_db = -17.5f;
 constexpr float mic_gain_db = 24.0f;
 constexpr gpio_num_t amp = GPIO_NUM_11;
 
@@ -22,7 +23,14 @@ i2s_chan_handle_t tx{}, rx{};
 const audio_codec_if_t *codec{};
 bool running{};
 
-void close_audio(void *) {
+// Peak values only. The right slot is the digital DAC reference, not a
+// second microphone or proof that a physical speaker is connected.
+struct OfflineLevels {
+  int mic, reference;
+};
+OfflineLevels levels{};
+
+void close_audio(void *context) {
   if (!running)
     return;
   running = false;
@@ -32,9 +40,12 @@ void close_audio(void *) {
   gpio_set_level(amp, 0);
   i2s_channel_disable(rx);
   i2s_channel_disable(tx);
+  if (context == &levels)
+    ESP_LOGI(tag, "Offline peaks: mic=%d DAC_ref=%d", levels.mic,
+             levels.reference);
 }
 
-esp_err_t open_audio(void *) {
+esp_err_t open_audio(void *context) {
   if (!codec || running)
     return ESP_ERR_INVALID_STATE;
 
@@ -74,12 +85,24 @@ esp_err_t open_audio(void *) {
     err = codec->set_vol(codec, output_db);
   if (err == ESP_OK)
     err = codec->set_mic_gain(codec, mic_gain_db);
+  // The first ADC samples include the codec power-up transient. Drain the
+  // DMA ring continuously so it cannot become the self-test quiet baseline
+  // or the first sound sent to a session.
+  int16_t discard[frames * 2];
+  for (int i = 0; err == ESP_OK && i < 20; ++i) {
+    size_t got{};
+    err = i2s_channel_read(rx, discard, sizeof discard, &got, 150);
+    if (err == ESP_OK && got != sizeof discard)
+      err = ESP_FAIL;
+  }
+  if (context == &levels)
+    levels = {};
   if (err != ESP_OK)
     close_audio(nullptr);
   return err;
 }
 
-esp_err_t read_audio(void *, int16_t *pcm, size_t count) {
+esp_err_t read_audio(void *context, int16_t *pcm, size_t count) {
   if (!running)
     return ESP_ERR_INVALID_STATE;
   if (!pcm || count > frames)
@@ -95,6 +118,13 @@ esp_err_t read_audio(void *, int16_t *pcm, size_t count) {
   // ES8311 sends the ADC on the left. The right slot can carry a DAC reference.
   for (size_t i = 0; i < count; ++i)
     pcm[i] = stereo[2 * i];
+  if (context == &levels) {
+    for (size_t i = 0; i < count; ++i) {
+      levels.mic = std::max(levels.mic, std::abs(int(pcm[i])));
+      levels.reference =
+          std::max(levels.reference, std::abs(int(stereo[2 * i + 1])));
+    }
+  }
   return ESP_OK;
 }
 
@@ -154,8 +184,8 @@ esp_err_t setup_i2s() {
 }
 } // namespace
 
-esp_err_t p4_audio_init(i2c_master_bus_handle_t bus, live_esp32_config_t *cfg) {
-  if (!bus || !cfg)
+esp_err_t p4_audio_init(i2c_master_bus_handle_t bus) {
+  if (!bus)
     return ESP_ERR_INVALID_ARG;
   if (codec)
     return ESP_ERR_INVALID_STATE;
@@ -200,10 +230,14 @@ esp_err_t p4_audio_init(i2c_master_bus_handle_t bus, live_esp32_config_t *cfg) {
     audio_codec_delete_ctrl_if(ctrl);
     return err;
   }
+  ESP_LOGI(tag, "ES8311 ready, 24 kHz duplex, amplifier off");
+  return ESP_OK;
+}
+
+void p4_audio_bind(live_esp32_config_t *cfg, bool offline) {
+  cfg->context = offline ? &levels : nullptr;
   cfg->audio_open = open_audio;
   cfg->audio_close = close_audio;
   cfg->read = read_audio;
   cfg->write = write_audio;
-  ESP_LOGI(tag, "ES8311 ready, 24 kHz duplex, amplifier off");
-  return ESP_OK;
 }
