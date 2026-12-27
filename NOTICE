@@ -17,6 +17,12 @@ wrapper from Chris Morgan and contributors. Upstream source notices are
 preserved in the downloaded sources and modified files are identified.
 ESP-IDF and the launcher include components with separate license terms.
 
+The GUITION JC4880P443C_I_W example adapts the Apache-2.0 ST7701S panel
+initialization data from GUITION's ESP32-P4 board support package.
+Copyright 2023-2024 Espressif Systems (Shanghai) CO LTD.
+The example reformats the commands for the registry driver and adds LVGL 9
+display and touch callbacks.
+
 The shared UI fonts derive from Roboto Medium 2.138 and Droid Sans Fallback 1.00c.
 Roboto copyright 2011 Google Inc. All Rights Reserved.
 Droid Sans Fallback digitized data copyright Google Corporation © 2006.

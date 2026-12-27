@@ -3,6 +3,26 @@
 > **Experimental project. Not officially supported by OpenAI.** This is a proof
 > of concept, with no stability guarantees or support commitment.
 
+## GUITION ESP32-P4 · 晶彩 4.3 英寸触摸屏
+
+This fork adds a standalone Chinese-language voice app for the **JC4880P443C_I_W**.
+It uses the P4 for the UI and audio, and the onboard ESP32-C6 for Wi-Fi.
+The firmware builds with ESP-IDF 5.5.6. Physical operation and a Live call still
+need verification. [English setup](examples/guition_p4/README.md) ·
+[中文安装与恢复说明](examples/guition_p4/README.zh-CN.md)
+
+支持 480 × 800 竖屏、触控开关对话、静音、中文字幕和离线自检。
+配置通过 USB 发送，重启后需重新输入。安装独立版会替换原厂桌面，请先备份。
+
+<p>
+  <img src="examples/guition_p4/docs/offline.png" width="216" alt="Simulated offline controls on the P4 display">
+  <img src="examples/guition_p4/docs/simulated-call.png" width="216" alt="Simulated voice session with synthetic Chinese captions">
+</p>
+
+*LVGL simulations with sample data. / 以上为界面模拟，未进行真机通话。*
+
+## Upstream SDK
+
 Build a voice assistant with the [OpenAI Live API](https://developers.openai.com/api/docs/guides/live)
 on supported ESP32 boards. The project has two parts.
 
@@ -143,7 +163,8 @@ supply `live_esp32_config_t.api_key` through your provisioning mechanism and kee
 the string alive for the controller's lifetime. The portable C library leaves
 authentication to your transport.
 
-The example firmware embeds the key and Wi-Fi credentials. **Do not publish
+The upstream examples embed the key and Wi-Fi credentials. The GUITION P4 port
+receives these over USB at runtime. **Do not publish
 credential files, generated headers, build directories, firmware, or flash
 backups.** No credentials or prebuilt firmware are included in this repository.
 See [credential handling](SECURITY.md) for deployment considerations.
@@ -151,17 +172,17 @@ See [credential handling](SECURITY.md) for deployment considerations.
 ## Choose a device
 
 This library is intended for ESP32 voice applications beyond the boards listed
-here. These are **illustrative, working example apps**: use one on its named
-device to get started, or adapt its board drivers and controls for your own
-project. The same core SDK supports these integrations.
+here. Each example targets a specific board. Check its integration guide for
+the hardware revision, build settings and validation status.
 
 **Chinese and Japanese captions** are enabled by default on both Waveshare
 boards, CoreS3, StackChan and Mosaico. Rebuild and flash to update existing
 devices. The first build downloads a pinned font and uses a native C compiler
 to create the [caption bitmaps](examples/common/fonts/README.md). Pass
-`-DLIVE_CJK=OFF` to `idf.py` for a smaller firmware image.
+`-DLIVE_CJK=OFF` to `idf.py` for a smaller firmware image on those boards.
+The GUITION P4 app requires CJK fonts for its controls.
 
-The ESP-IDF adapter targets dual-core **ESP32-S3 boards with PSRAM** and
+The upstream ESP-IDF adapter targets dual-core **ESP32-S3 boards with PSRAM** and
 the **ESP32-S31 Mosaico**. S3 examples use IDF 5.5.6; Mosaico uses a separate
 pinned IDF 6.2 preview toolchain.
 Other boards need compatible networking and audio drivers, sufficient memory,
@@ -174,6 +195,7 @@ uses 240 ms. See each device guide for its validation status.
 
 | Device | Audio and display | Session controls | Setup |
 | --- | --- | --- | --- |
+| GUITION JC4880P443C_I_W (P4 v1.x) | ES8311, 480 × 800 MIPI-DSI, GT911 | Touch Start/Stop, mute and offline tests | [English](examples/guition_p4/README.md) · [中文](examples/guition_p4/README.zh-CN.md) |
 | Waveshare ESP32-S3-Touch-AMOLED-1.8 V2 | Built-in microphone/speaker; 368 × 448 AMOLED | Touch Start/Stop; USB commands and screen mirror | [Waveshare guide](examples/waveshare/README.md) |
 | Waveshare ESP32-S3-Touch-AMOLED-1.75 | Built-in microphones; SPK connector for an external speaker; round 466 × 466 AMOLED | Touch Start/Stop; USB commands and idle screenshots | [Round Waveshare guide](examples/waveshare_round/README.md) |
 | M5Stack CoreS3 LITE | Built-in microphones/speaker and camera; 320 × 240 LCD | Touch Start/Stop; USB commands | [M5Stack guide](examples/m5stack/README.md) |

@@ -1,6 +1,12 @@
 # Credentials and device security
 
-This experimental example stores a project API key and Wi-Fi profiles in device
+The GUITION P4 example accepts credentials over a direct, **unencrypted USB**
+connection once per boot. Use a trusted host, device and cable. Its setup
+program waits for a firmware status line, which does not authenticate the
+device. Close any other serial monitor. Keep physical access to the board
+restricted while credentials are in memory. See the [P4 guide](examples/guition_p4/README.md).
+
+The upstream examples store a project API key and Wi-Fi profiles in device
 flash so it can run without a separate backend. That is a development convenience,
 not a production credential-provisioning design.
 
