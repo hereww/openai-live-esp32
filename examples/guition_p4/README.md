@@ -85,6 +85,11 @@ idf.py -C examples/guition_p4 -p "$PORT" app-flash
   the quiet and tone levels and confirm the speaker is connected.
 - Reset after offline diagnostics. The SDK initializes once per boot.
 
+Over USB, send `p4 peer` or `p4 audio` on its own line, then query `p4 diag`.
+Poll again after `P4:DIAG_BUSY`. Look for `Peer lifecycle test passed` for
+the peer test. A complete audio run reports 72,000 samples and the quiet
+and tone levels at 500 Hz. The query is disabled after provisioning.
+
 ## Start a voice session
 
 Connect a trusted board and computer directly over USB. Before running any

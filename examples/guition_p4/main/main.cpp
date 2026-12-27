@@ -143,6 +143,21 @@ void accept_settings(const char *payload) {
   }
   puts("P4:CONFIG_ACCEPTED");
 }
+// Never forward a network session's status or transcript to the USB console.
+void report_diagnostic() {
+  if (view.provisioned || !initialized || !view.local_test) {
+    puts("P4:DIAG_UNAVAILABLE");
+    return;
+  }
+  live_esp32_status_t state{};
+  live_esp32_status(&state);
+  if (state.busy) {
+    puts("P4:DIAG_BUSY");
+    return;
+  }
+  printf("P4:DIAG samples=%lu %s\n", (unsigned long)state.played_samples,
+         state.status);
+}
 void serial_input() {
   static char line[1536];
   static size_t used = 0;
@@ -177,6 +192,8 @@ void serial_input() {
         on_action(Action::PeerTest);
       else if (!strcmp(line, "p4 audio"))
         on_action(Action::AudioTest);
+      else if (!strcmp(line, "p4 diag"))
+        report_diagnostic();
       else if (!strcmp(line, "p4 stop") && initialized)
         live_esp32_stop();
     }
