@@ -39,6 +39,8 @@ idf.py -C examples/guition_p4 build
 
 若报 ESP_IDF_VERSION 为空，请重新激活 ESP-IDF 的 export.sh，并确认环境变量为 5.5。首次编译会下载组件和[中文字体](../common/fonts/README.md)。可在 build 前加 `-DLIVE_CJK_TTF=/path/to/DroidSansFallbackFull.ttf` 指向同一份经过校验的字体。中文界面需要保持 LIVE_CJK 开启。
 
+从首版 P4 固件升级时，请先把自动生成的 `examples/guition_p4/sdkconfig` 移到工程外保存，重新编译，再确认新配置包含 `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y`。ESP-Hosted 会在系统回收启动内存前分配通信缓冲区。沿用旧配置可能导致空闲任务无法分配栈，设备在亮屏前反复重启。
+
 ## 备份和检查
 
 使用数据线连接板子的 USB Serial/JTAG 口，关闭占用串口的工具。将 PORT 换成本机实际串口，后续命令在同一个终端中执行。备份含设备设置，保存在仓库外，切勿上传。
@@ -70,7 +72,7 @@ idf.py -C examples/guition_p4 -p "$PORT" app-flash
 也可以通过 USB 串口逐行发送 `p4 peer` 或 `p4 audio`，再用 `p4 diag` 查询结果。
 收到 `P4:DIAG_BUSY` 时请等待后再查。通信自检通过会显示 `Peer lifecycle test passed`。
 音频自检完整运行会显示 72000 个采样点以及静音和播音时的 500 Hz 电平。
-设备接受联网配置后会关闭此查询，避免串口输出会话信息。
+未配置时，串口还会打印 `Offline peaks`。其中 `mic` 是麦克风峰值，`DAC_ref` 是 ES8311 的内部数字播放参考。芯片有播放信号时，仍需确认喇叭已接在 CN1，并实际听到短音。若需排查麦克风，可分别在安静和近距离说话时自检，对比两次的 `mic`。设备接受联网配置后会关闭此查询和峰值输出。
 
 ## 联网对话
 
@@ -94,4 +96,8 @@ python -m esptool --chip esp32p4 --port "$PORT" write_flash 0x20000 "$BACKUP_DIR
 
 ## 验证情况
 
-已在原厂程序上读取 P4 v1.3 和 V2.2 应用信息，并完成编译、应用与分区检查、桌面界面模拟和 USB 配置脚本测试。**新应用的实际显示、触摸、录放音、联网、云端通话和回刷仍待实机验证。** 上游通信库有 ESP-IDF 不支持读写锁属性的链接警告，其移植脚本已改用默认锁属性。请先运行通信自检。
+在原厂 V2.2 分区布局的 P4 v1.3 上只写入应用，校验通过。已确认中文界面持续显示，GT911 点击可触发音频自检，离线 WebRTC 连续完成五次创建及释放。ES8311 每次自检处理 72,000 个采样点，可读到麦克风和 DAC 参考信号。实际扬声器出声仍需确认。
+
+P4 通过 SDIO 识别到 ESP32-C6，测试配置可启动 Wi-Fi 客户端。主机 ESP-Hosted 2.13.0 与板载 C6 固件 2.3.0 存在版本差异，驱动提示可能发生 RPC 超时。保留了 C6 原固件。尚未验证真实热点接入、校时、云端对话或回刷原厂应用。
+
+上游通信库有 ESP-IDF 不支持读写锁属性的链接警告，其移植脚本已改用默认锁属性。

@@ -21,11 +21,19 @@ Both images are desktop LVGL renders with synthetic data.
 | Audio callbacks | Signed 16-bit mono at 24 kHz, stereo slots at the codec |
 | C6 | SDIO slot 1, clock 18, command 19, data 14–17, reset 54 |
 
-**Status.** The factory app and board logs were checked on a P4 v1.3 with
-GUITION V2.2. The new application was cross-compiled, its flash layout checked
-against a private stock backup, and its controls exercised in desktop LVGL.
-On-device touch, display, audio, C6 networking, a Live session and restoration
-still need hardware verification. The SDK's SCTP library emits ESP-IDF warnings
+**Hardware status.** The app-only update was verified on a P4 v1.3
+running the stock V2.2 bootloader. The Chinese UI stayed visible, GT911
+touch triggered the audio test and five local WebRTC peer cycles passed.
+Repeated 72,000-sample Opus/I²S tests returned microphone and DAC reference
+levels. Audible speaker output remains unconfirmed.
+
+The P4 detected the C6 over SDIO and started Wi-Fi station mode with a
+test profile. ESP-Hosted 2.13.0 warns of possible RPC timeouts with the
+stock 2.3.0 coprocessor firmware. The C6 firmware was left unchanged.
+Joining a real access point, time sync, a Live session and restoring the
+stock app have not been verified.
+
+The SDK's SCTP library emits ESP-IDF warnings
 about unused read/write lock attributes. Its preparation script selects default
 lock attributes. Run the local peer test before a call.
 
@@ -46,6 +54,13 @@ Source the IDF export script if ESP_IDF_VERSION is unset. It should be 5.5.
 The first build downloads the [pinned CJK font](../common/fonts/README.md).
 For a cached copy, pass `-DLIVE_CJK_TTF=/path/to/DroidSansFallbackFull.ttf`
 before `build`. This example needs CJK glyphs for its controls.
+
+If upgrading from the first P4 build, save the generated
+`examples/guition_p4/sdkconfig` outside the project and rebuild with the
+new defaults. Check for `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y` in the
+regenerated file. Hosted allocates its transport buffers before FreeRTOS
+can reclaim startup RAM. Older settings can cause an idle-task stack
+allocation assertion before the display starts.
 
 ## Back up and verify
 
@@ -88,7 +103,12 @@ idf.py -C examples/guition_p4 -p "$PORT" app-flash
 Over USB, send `p4 peer` or `p4 audio` on its own line, then query `p4 diag`.
 Poll again after `P4:DIAG_BUSY`. Look for `Peer lifecycle test passed` for
 the peer test. A complete audio run reports 72,000 samples and the quiet
-and tone levels at 500 Hz. The query is disabled after provisioning.
+and tone levels at 500 Hz. The offline log also shows peak microphone
+(`mic`) and digital playback reference (`DAC_ref`) levels. The reference
+is internal to the ES8311. Check the speaker at CN1 and listen for the
+tone to confirm acoustic output. Compare `mic` in a quiet room and when
+speaking near the board. Both the query and peak logging are disabled
+after provisioning.
 
 ## Start a voice session
 

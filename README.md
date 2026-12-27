@@ -7,11 +7,12 @@
 
 This fork adds a standalone Chinese-language voice app for the **JC4880P443C_I_W**.
 It uses the P4 for the UI and audio, and the onboard ESP32-C6 for Wi-Fi.
-The firmware builds with ESP-IDF 5.5.6. Physical operation and a Live call still
-need verification. [English setup](examples/guition_p4/README.md) ·
+The ESP-IDF 5.5.6 build boots on a P4 v1.3 with the stock V2.2 bootloader.
+The Chinese display, touch controls and offline WebRTC test were verified on
+hardware. A cloud call is still untested. [English setup](examples/guition_p4/README.md) ·
 [中文安装与恢复说明](examples/guition_p4/README.zh-CN.md)
 
-支持 480 × 800 竖屏、触控开关对话、静音、中文字幕和离线自检。
+已在实机验证 480 × 800 竖屏显示、中文触控按钮和离线通信自检。
 配置通过 USB 发送，重启后需重新输入。安装独立版会替换原厂桌面，请先备份。
 
 <p>
